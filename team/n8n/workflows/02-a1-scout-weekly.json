@@ -1,0 +1,84 @@
+{
+  "name": "PT-Ecommerce · A1 Scout Weekly",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "0 9 * * 1" }]
+        }
+      },
+      "id": "b0000001-0001-4000-8000-000000000001",
+      "name": "Every Monday 09:00 Lisbon",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300],
+      "notes": "Timezone follows n8n GENERIC_TIMEZONE=Europe/Lisbon"
+    },
+    {
+      "parameters": {},
+      "id": "b0000001-0001-4000-8000-000000000002",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 500]
+    },
+    {
+      "parameters": {
+        "command": "python3 /scripts/fetch_trends_pt.py; python3 /scripts/render_scout_report.py --trends /research/trends/$(date +%G-W%V).md"
+      },
+      "id": "b0000001-0001-4000-8000-000000000003",
+      "name": "Run Trends + Scout Scripts",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [480, 400],
+      "notes": "Requires host python + pytrends OR run scripts on host and point volumes. On Windows Docker, prefer host cron calling scripts then GitHub commit node."
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "systemMessage": "你是葡萄牙 B2C 选品情报分析师。用中文输出决策；关键词保留葡语。禁止编造搜索量绝对值。输出 3 个候选：品名、为何现在、合规粗判 G/Y/R、下一步。"
+        },
+        "text": "=请阅读下列 Trends/周报要点（若为空则基于种子词家居/宠物/个护给保守候选）：\n{{$json.stdout || $json.message || '无脚本输出，请用种子词给 3 个保守候选'}}"
+      },
+      "id": "b0000001-0001-4000-8000-000000000004",
+      "name": "A1 LLM Draft",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [740, 400],
+      "notes": "Import 后需绑定 OpenAI/兼容 API 凭据；若 Agent 节点版本不同请在 UI 重建。"
+    },
+    {
+      "parameters": {
+        "owner": "kkkyi7",
+        "repository": "putaoya-dianshang",
+        "filePath": "=research/trends/{{$now.year}}-W{{$now.weekNumber.toString().padStart(2,'0')}}-llm-notes.md",
+        "fileContent": "=# A1 LLM 备注\n\n{{$json.output || $json.text || JSON.stringify($json)}}\n",
+        "commitMessage": "chore(scout): weekly A1 notes"
+      },
+      "id": "b0000001-0001-4000-8000-000000000005",
+      "name": "Commit Notes to GitHub",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [1000, 400],
+      "notes": "凭据: GitHub OAuth/PAT with repo scope. 首次导入后检查 filePath 表达式。"
+    }
+  ],
+  "connections": {
+    "Every Monday 09:00 Lisbon": {
+      "main": [[{ "node": "Run Trends + Scout Scripts", "type": "main", "index": 0 }]]
+    },
+    "Manual Trigger": {
+      "main": [[{ "node": "Run Trends + Scout Scripts", "type": "main", "index": 0 }]]
+    },
+    "Run Trends + Scout Scripts": {
+      "main": [[{ "node": "A1 LLM Draft", "type": "main", "index": 0 }]]
+    },
+    "A1 LLM Draft": {
+      "main": [[{ "node": "Commit Notes to GitHub", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": [{ "name": "putaoya" }, { "name": "a1" }, { "name": "m1" }]
+}

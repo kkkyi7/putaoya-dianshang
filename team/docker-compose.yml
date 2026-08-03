@@ -1,0 +1,29 @@
+# n8n 自托管 · 葡萄牙电商 AI 团队编排底座
+# 用法见 team/runbooks/m1-n8n-setup.md
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "${N8N_PORT:-5678}:5678"
+    environment:
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=${N8N_PROTOCOL:-http}
+      - WEBHOOK_URL=${WEBHOOK_URL:-http://localhost:5678/}
+      - GENERIC_TIMEZONE=${GENERIC_TIMEZONE:-Europe/Lisbon}
+      - TZ=${TZ:-Europe/Lisbon}
+      - N8N_SECURE_COOKIE=false
+      - N8N_BASIC_AUTH_ACTIVE=${N8N_BASIC_AUTH_ACTIVE:-true}
+      - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER:-admin}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD:-changeme}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./scripts:/scripts:ro
+      - ../data:/data
+      - ../research:/research
+      - ../battle-packs:/battle-packs
+      - ../agents:/agents:ro
+
+volumes:
+  n8n_data:

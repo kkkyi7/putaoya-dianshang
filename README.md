@@ -1,41 +1,73 @@
-﻿# putaoya-dianshang · 葡萄牙电商
+﻿# putaoya-dianshang · 葡萄牙电商 AI 团队总部
 
-中国商品 → 葡萄牙 / 伊比利亚 B2C 电商项目知识库与 AI 赋能包。
+中国商品 → 葡萄牙 / 伊比利亚 B2C。  
+本仓库既是**生意知识库**，也是**AI 数字员工的源代码与产出档案**。
 
 > 角色约定：**合伙人**负责店铺、供应链、投放预算与合规主体；**AI 侧**负责选品情报、内容/广告流水线、Agent 编排与本地化产出。
+
+## 当前进度（2026-08-03）
+
+| 里程碑 | 状态 |
+|--------|------|
+| **M0** 人肉跑通第一份作战包 | ✅ `battle-packs/2026-W32-organizador-cozinha/` |
+| **M1** n8n + A1 选品情报员 | 🧱 脚手架已就绪 → `team/runbooks/m1-n8n-setup.md` |
+| **M2** 一键作战包流水线 | 🧱 骨架已就绪 → `team/runbooks/m2-pipeline.md` |
+| **M3** 合伙人周循环 + A7 | 🧱 表单/工作流已就绪 → `team/runbooks/m3-partner-loop.md` |
+
+路线图摘要：[docs/roadmap.md](docs/roadmap.md)
+
+## 本周作战包（样板品）
+
+**推荐实测**：可扩展厨柜收纳套装（合规绿灯 / 内容强 / 建议挂牌 34,90€）  
+完整文件：[battle-packs/2026-W32-organizador-cozinha/battle-pack.md](battle-packs/2026-W32-organizador-cozinha/battle-pack.md)  
+合伙人请先填：[partner-questions.md](battle-packs/2026-W32-organizador-cozinha/partner-questions.md)
 
 ## 文档导航
 
 | 路径 | 内容 |
 |------|------|
 | [docs/00-overview.md](docs/00-overview.md) | 项目总览、目标与分工 |
-| [docs/01-market-china-to-portugal.md](docs/01-market-china-to-portugal.md) | 中葡贸易/渠道、谁在卖、怎么卖 |
-| [docs/02-product-research.md](docs/02-product-research.md) | Google Trends 选品方法与葡品类事实 |
-| [docs/03-social-and-growth.md](docs/03-social-and-growth.md) | 葡萄牙社媒优先级与增长路径 |
-| [docs/04-ai-team.md](docs/04-ai-team.md) | AI 团队架构、可复用开源栈 |
-| [docs/05-gotchas.md](docs/05-gotchas.md) | 容易忽略但关键的点 |
-| [docs/06-two-week-plan.md](docs/06-two-week-plan.md) | 两周落地计划 |
+| [docs/01-market-china-to-portugal.md](docs/01-market-china-to-portugal.md) | 中葡贸易/渠道 |
+| [docs/02-product-research.md](docs/02-product-research.md) | Google Trends 选品方法 |
+| [docs/03-social-and-growth.md](docs/03-social-and-growth.md) | 社媒与增长 |
+| [docs/04-ai-team.md](docs/04-ai-team.md) | AI 团队架构（参考） |
+| [docs/05-gotchas.md](docs/05-gotchas.md) | 坑点 |
+| [docs/06-two-week-plan.md](docs/06-two-week-plan.md) | 早期两周计划（参考） |
+| [docs/roadmap.md](docs/roadmap.md) | **现行里程碑** |
 | [docs/partner-sop-onepager.md](docs/partner-sop-onepager.md) | 合伙人一页 SOP |
-| [checklists/](checklists/) | 上架/合规/测款清单 |
-| [templates/](templates/) | Sheet 表头、选品卡、作战包模板 |
-| [agents/](agents/) | 7 Agent 角色说明与提示词骨架 |
-| [research/](research/) | 调研原始笔记与来源 |
+| [agents/](agents/) | 7 Agent 角色提示词 |
+| [templates/](templates/) | 评分卡 / 作战包 / 表头 |
+| [checklists/](checklists/) | 上架 / 合规 / 测款 |
+| [battle-packs/](battle-packs/) | 每周作战包产出 |
+| [data/](data/) | 选品看板 / 成本 / 实验 CSV |
+| [team/](team/) | **n8n、脚本、runbook、岗位说明书** |
+| [research/](research/) | 调研笔记与 Trends 周报 |
 
-## 快速结论（一页）
+## 快速结论
 
-1. **渠道**：冷启动优先 Amazon.es / 本土平台测需求；独立站 + IG/TikTok 种草并行；支付务必 MB Way。
-2. **选品**：Google Trends（葡语 + Shopping）+ 服美妆/家居/宠物等本地强类目；中高客单靠「可演示 + 差异套装」，不硬刚 Temu 纯低价。
-3. **C 端体量**：Shein / Temu / AliExpress 是中国货进葡消费者的主通道；B2B 采购代表如 JOINCO。
-4. **AI**：Grok Build 用于**写代码/改站**，不是电商业务组织；业务层用 Hermes + CrewAI/n8n + 角色模板最快。
-5. **红线**：EORI/VAT/CE/欧代、退货、人机审批、葡语质检。
+1. **渠道**：冷启动优先 Amazon.es 测需求；独立站需 MB Way。  
+2. **选品**：Trends（葡语）+ 榜单；中高客单靠可演示与套装，不硬刚 Temu。  
+3. **AI**：n8n 编排 + 仓库角色卡；**不**把编码 Agent 当店长 OS。  
+4. **红线**：EORI/VAT/CE/欧代；人机审批；葡语质检。
+
+## 启动 AI 团队底座（M1）
+
+```powershell
+cd team
+Copy-Item .env.example .env   # 改密码
+docker compose --env-file .env up -d
+# 打开 http://localhost:5678 导入 team/n8n/workflows/01-smoke-test.json
+```
+
+详见 [team/runbooks/m1-n8n-setup.md](team/runbooks/m1-n8n-setup.md)。
 
 ## 仓库约定
 
-- 只沉淀**可复用文档与模板**，不放密钥、客户隐私、未脱敏财务。
-- 调研日期与来源写在 `research/` 对应笔记 frontmatter。
-- 大改文档时更新本 README 导航表。
+- 只沉淀可复用文档、模板、工作流与脱敏产出；**不放密钥、隐私、未脱敏财务**。  
+- 大改时更新本 README 导航表与 `docs/roadmap.md`。
 
 ## 状态
 
-- 初始化调研入库：2026-08-02
-- 下一步候选：pytrends 自动周报 / Hermes skill `portugal-product-research` / 样板品作战包
+- 初始化调研入库：2026-08-02  
+- M0 样板作战包：2026-08-03  
+- 下一步：合伙人补齐证件/平台信息；启用 n8n A1 周报

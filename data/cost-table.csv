@@ -1,0 +1,6 @@
+sku_id,factory_cny,freight_eur,duty_eur,vat_note,fee_pct,ads_reserve_eur,return_reserve_eur,price_eur,margin_eur_est,margin_pct_est,updated_at,assumptions
+ORG-KIT-EXPAND-01,55,4.5,1.0,PT_23pct_included_in_price,0.15,4.0,1.5,34.90,5.3,0.15,2026-08-03,DDP_sample;factory_unconfirmed
+ORG-KIT-EXPAND-01,55,4.5,1.0,PT_23pct_included_in_price,0.15,4.0,1.5,29.90,2.0,0.07,2026-08-03,sensitivity_low
+ORG-KIT-EXPAND-01,55,4.5,1.0,PT_23pct_included_in_price,0.15,4.0,1.5,24.90,-1.3,-0.05,2026-08-03,sensitivity_kill
+FEED-TIMER-01,120,6.5,2.0,PT_23pct_included_in_price,0.15,6.0,3.0,54.90,8.0,0.15,2026-08-03,needs_CE;rough
+HAIR-BRUSH-DRY-01,90,5.0,1.5,PT_23pct_included_in_price,0.15,7.0,4.0,39.90,2.0,0.05,2026-08-03,red_ocean_ads_heavy

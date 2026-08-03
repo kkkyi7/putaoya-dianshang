@@ -1,0 +1,73 @@
+{
+  "name": "PT-Ecommerce · A7 Sunday Review",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "0 18 * * 0" }]
+        }
+      },
+      "id": "d0000001-0001-4000-8000-000000000001",
+      "name": "Sunday 18:00 Lisbon",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "partner-metrics",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "d0000001-0001-4000-8000-000000000002",
+      "name": "Webhook Partner Metrics",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 520],
+      "webhookId": "partner-metrics"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "systemMessage": "你是谨慎的效果广告分析师。输出：判定 scale/iterate/kill | 证据 | 反证 | 下周动作3条 | 黑白名单建议。样本小时明确尚不可下强结论。默认优化贡献利润。"
+        },
+        "text": "=测款数据 JSON：\n{{JSON.stringify($json.body || $json)}}"
+      },
+      "id": "d0000001-0001-4000-8000-000000000003",
+      "name": "A7 Analyst",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [520, 400]
+    },
+    {
+      "parameters": {
+        "owner": "kkkyi7",
+        "repository": "putaoya-dianshang",
+        "filePath": "=battle-packs/reviews/{{$now.toFormat('yyyy-LL-dd')}}-a7.md",
+        "fileContent": "=# A7 周日复盘\n\n{{$json.output || $json.text}}\n",
+        "commitMessage": "chore(a7): sunday review"
+      },
+      "id": "d0000001-0001-4000-8000-000000000004",
+      "name": "Commit Review",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [780, 400]
+    }
+  ],
+  "connections": {
+    "Sunday 18:00 Lisbon": {
+      "main": [[{ "node": "A7 Analyst", "type": "main", "index": 0 }]]
+    },
+    "Webhook Partner Metrics": {
+      "main": [[{ "node": "A7 Analyst", "type": "main", "index": 0 }]]
+    },
+    "A7 Analyst": {
+      "main": [[{ "node": "Commit Review", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": [{ "name": "putaoya" }, { "name": "a7" }, { "name": "m3" }]
+}

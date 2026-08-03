@@ -1,0 +1,2 @@
+experiment_id,sku_id,start,end,budget,spend,orders,cac,return_rate,verdict,learnings
+W32-PENDING,ORG-KIT-EXPAND-01,,,,,,,scale/iterate/kill,awaiting_partner_launch

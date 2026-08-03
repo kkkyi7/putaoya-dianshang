@@ -24,7 +24,11 @@
 
 ## 待补调研
 
-- [ ] pytrends 实拉 PT 30 词 12 个月曲线  
+- [ ] pytrends 实拉 PT 30 词 12 个月曲线（脚本已就绪 `team/scripts/fetch_trends_pt.py`；2026-08-03 首次拉取因依赖/限流失败，见 `research/trends/2026-W32.md`）  
 - [ ] airsoft/CS 装备葡法律专项（若真要做）  
 - [ ] 具体货代报价对照表（实盘）  
 - [ ] Worten/Amazon 开店费用与佣金表（官方页摘录）  
+
+## 追加批次
+
+- **2026-08-03 M0**：作战包样板品；证据含 Amazon.es 收纳/喂食器榜、ANACOM 2025 电商品类结构；Trends 页面 429。  

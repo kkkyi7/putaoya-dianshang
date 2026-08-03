@@ -7,3 +7,9 @@ Thumbs.db
 !.env.example
 .idea/
 .vscode/
+.venv/
+venv/
+__pycache__/
+*.pyc
+team/.env
+*.log

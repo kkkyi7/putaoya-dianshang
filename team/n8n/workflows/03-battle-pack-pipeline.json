@@ -1,0 +1,131 @@
+{
+  "name": "PT-Ecommerce · M2 Battle Pack Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "c0000001-0001-4000-8000-000000000001",
+      "name": "Manual / Webhook Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 320]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "sku_hint", "value": "ORG-KIT-EXPAND-01" },
+            { "name": "week", "value": "={{$now.year}}-W{{$now.weekNumber.toString().padStart(2,'0')}}" }
+          ]
+        }
+      },
+      "id": "c0000001-0001-4000-8000-000000000002",
+      "name": "Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [400, 320]
+    },
+    {
+      "parameters": {
+        "content": "## A1→A2/A3 并行（在 UI 中挂两条 AI Agent）\n\n1. **A2 Landed Cost**：读取 agents/02-landed-cost.md 系统提示，输出成本表 markdown\n2. **A3 Compliance**：读取 agents/03-compliance.md，输出灯色 JSON\n3. Merge → 合成 Top3 摘要\n\n本 JSON 为骨架：导入后用 AI Agent 节点替换下方 Stub。",
+        "height": 280,
+        "width": 360
+      },
+      "id": "c0000001-0001-4000-8000-000000000003",
+      "name": "Sticky: Parallel A2 A3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [600, 120]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "top3_summary",
+              "value": "A 收纳套装绿 / B 喂食器黄 / C 吹风机梳黄 — 默认推荐 A"
+            }
+          ]
+        }
+      },
+      "id": "c0000001-0001-4000-8000-000000000004",
+      "name": "Stub Merge Top3",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [640, 320]
+    },
+    {
+      "parameters": {
+        "content": "## 人工审批门\n\n推荐实现：\n- Telegram / Email Wait 节点：按钮 A/B/C/跳过\n- 或 n8n Form Wait：合伙人选 1\n\n未批准前不触发 A4/A5。",
+        "height": 220,
+        "width": 320
+      },
+      "id": "c0000001-0001-4000-8000-000000000005",
+      "name": "Sticky: Human Gate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [860, 120]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "chosen", "value": "A" },
+            { "name": "approved_by", "value": "manual_placeholder" }
+          ]
+        }
+      },
+      "id": "c0000001-0001-4000-8000-000000000006",
+      "name": "Human Gate Placeholder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [900, 320],
+      "notes": "替换为 Wait / Chat 审批节点"
+    },
+    {
+      "parameters": {
+        "content": "## A4 + A5 并行 → 装订\n\n- A4 写 listing-pt.md\n- A5 写 video-scripts.md\n- Code/模板节点装订 battle-pack.md\n- GitHub 提交到 battle-packs/{{week}}-*/\n- 通知 Telegram/微信",
+        "height": 240,
+        "width": 360
+      },
+      "id": "c0000001-0001-4000-8000-000000000007",
+      "name": "Sticky: Content + Pack",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1120, 120]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "status",
+              "value": "pipeline_skeleton_ready — wire AI agents in UI per team/runbooks/m2-pipeline.md"
+            }
+          ]
+        }
+      },
+      "id": "c0000001-0001-4000-8000-000000000008",
+      "name": "Done Stub",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1180, 320]
+    }
+  ],
+  "connections": {
+    "Manual / Webhook Start": {
+      "main": [[{ "node": "Context", "type": "main", "index": 0 }]]
+    },
+    "Context": {
+      "main": [[{ "node": "Stub Merge Top3", "type": "main", "index": 0 }]]
+    },
+    "Stub Merge Top3": {
+      "main": [[{ "node": "Human Gate Placeholder", "type": "main", "index": 0 }]]
+    },
+    "Human Gate Placeholder": {
+      "main": [[{ "node": "Done Stub", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": [{ "name": "putaoya" }, { "name": "m2" }]
+}
