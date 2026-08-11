@@ -180,7 +180,7 @@ class PartnerAgentToolTests(unittest.TestCase):
                 ),
                 FakeResponse(
                     {
-                        "content": "建议小预算测款；请朋友先确认采购与物流。",
+                        "content": "建议小预算测款；请先确认采购与物流。",
                     }
                 ),
             ]
@@ -326,7 +326,7 @@ class PartnerAgentToolTests(unittest.TestCase):
 
         def fake_post(*args, **kwargs):
             payloads.append(kwargs["json"])
-            return FakeResponse({"content": "你好，我会调用业务工具帮助你的朋友。"})
+            return FakeResponse({"content": "你好，我会调用业务工具完成评估。"})
 
         run_partner_agent(
             "你好",

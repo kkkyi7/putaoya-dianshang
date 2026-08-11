@@ -38,7 +38,8 @@ class CopilotTests(unittest.TestCase):
         report = build_partner_report(result)
         self.assertIn("单件经济模型", report)
         self.assertIn("pt-PT 上架草稿", report)
-        self.assertIn("合伙人补齐后才能开测", report)
+        self.assertIn("开始测试前待补齐", report)
+        self.assertNotIn("合伙人", report)
 
 
 if __name__ == "__main__":

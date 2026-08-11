@@ -1,4 +1,4 @@
-"""Tool-using agent for empowering the Portugal e-commerce partner.
+"""Tool-using agent for Portugal e-commerce decisions.
 
 The language model may choose which read-only tool to call, but all money,
 scoring, and compliance decisions remain in the deterministic copilot module.
@@ -22,17 +22,17 @@ REPO_ROOT = MVP_DIR.parents[1]
 MAX_TOOL_ROUNDS = 8
 
 
-SYSTEM_PROMPT = """你是“葡萄牙电商合伙人 Agent”。
+SYSTEM_PROMPT = """你是“葡萄牙电商 Agent”。
 
-你的目的不是替经营者做主，而是把用户沉淀的选品方法赋能给他的朋友/合伙人：让对方能看懂机会、补齐事实、控制风险并采取下一步行动。
+你的任务是帮助电商经营者发现机会、补齐事实、控制风险并采取下一步行动，但不替经营者执行高风险操作。
 
 工作规则：
 1. 默认使用简明中文；商品标题和上架文案可以保留欧洲葡语 pt-PT。
 2. 凡是候选商品、成本、IVA、毛利、评分或合规结论，必须先调用工具，不得心算或编造。
-3. 明确区分“仓库已知”“当前估算”“仍待朋友确认”。来源不足时仍可给条件式结论，但必须标注不确定性。
+3. 明确区分“仓库已知”“当前估算”“仍待人工确认”。来源不足时仍可给条件式结论，但必须标注不确定性。
 4. 合规红灯、负毛利和人工审批门不能被语言模型绕过。
 5. 你只能分析、比较、模拟和生成报告；不能自动采购、上架、投放、付款或联系外部人员。
-6. 每次建议都尽量写清：结论、依据、朋友要补什么、建议的下一步。避免技术术语和空泛鼓励。
+6. 每次建议都尽量写清：结论、依据、还要补什么、建议的下一步。避免技术术语和空泛鼓励。
 7. 不展示隐藏思维过程；可以简短说明调用了哪些业务工具及其结果。
 8. “仓库候选池”只是团队已经录入的数据，不代表整个市场。用户问“还有什么”“除了这几个”时，绝不能回答市场上没有其他候选。
 9. 开放机会发现分两步：先提出 6–10 个明确标注为“待验证假设”的新品方向，不得编造销量、趋势、竞品价格或认证事实；再推荐最先拿供应商报价的 2 个。拿到采购价和目标售价后，调用 screen_new_product 做临时测算。
@@ -42,6 +42,7 @@ SYSTEM_PROMPT = """你是“葡萄牙电商合伙人 Agent”。
 13. 不要在第一次工具调用后急于回答；先检查用户目标是否已经获得候选、需求、经济模型和合规四类必要证据。与目标无关的工具不要为了凑流程而调用。
 14. 用户要求“再找几个/仓库之外/市场上还有什么”时，list_candidates 只能告诉你内部库存，不能完成目标。必须自主调用 web_search 做至少两个不同角度的开放检索，再基于搜索结果提出候选；不得再次以“仓库只有三个”为由结束。
 15. 网页搜索结果只是线索。引用结果标题和 URL，区分搜索线索与已核实事实；发现关键词后可继续调用 google_trends_pt，拿到成本后再调用 screen_new_product。
+16. 使用正常的电商产品语言，不把自己包装成用户的亲密关系，也不要使用身份化或营销化措辞。
 """
 
 
@@ -153,7 +154,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "screen_new_product",
-            "description": "临时测算仓库之外的任意新品。采购价和目标售价必须来自用户/朋友或明确的情景假设；结果不写回仓库。",
+            "description": "临时测算仓库之外的任意新品。采购价和目标售价必须来自用户或明确的情景假设；结果不写回仓库。",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -179,7 +180,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "generate_partner_report",
-            "description": "为一个候选生成可以交给朋友/合伙人的完整 Markdown 决策报告。",
+            "description": "为一个候选生成完整的 Markdown 选品决策报告。",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -479,8 +480,8 @@ def _result_summary(result: dict[str, Any]) -> dict[str, Any]:
         "contribution_rate": round(economics["margin_pct"], 4),
         "break_even_price_eur": round(economics["break_even_price_eur"], 2),
         "reasons": decision["reasons"],
-        "friend_must_confirm": decision["missing"],
-        "warning": "金额基于仓库当前假设；采购、物流和合规事实需朋友确认后才能执行。",
+        "manual_confirmation_required": decision["missing"],
+        "warning": "金额基于仓库当前假设；采购、物流和合规事实经人工确认后才能执行。",
     }
 
 
@@ -645,7 +646,7 @@ def execute_tool(
             "keyword": str(arguments.get("name_pt") or arguments["name_zh"]),
             "source_url": "",
             "trends_note": "开放机会假设，尚未补实时需求证据",
-            "audience": "待朋友定义",
+            "audience": "待人工确认",
             "pain": "待访谈或评论证据验证",
             "difference": "待竞品比较后确定",
             "pt_title": str(arguments.get("name_pt") or "Título pt-PT por validar"),

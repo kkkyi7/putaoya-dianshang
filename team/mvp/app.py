@@ -38,7 +38,7 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .block-container {padding-top: 1.5rem; padding-bottom: 3rem;}
+    .block-container {padding-top: 4.5rem; padding-bottom: 3rem;}
     .hero {padding: 1.35rem 1.5rem; border-radius: 18px; color: white;
            background: linear-gradient(120deg, #0b3b35, #167a62 62%, #d19a3a);}
     .hero h1 {margin: 0; font-size: 2rem;}
@@ -59,7 +59,7 @@ def require_access() -> None:
         return
 
     st.title("🔐 Portugal Commerce Copilot")
-    st.caption("这是合伙人内部演示，请输入访问密码。")
+    st.caption("这是电商 Agent 演示，请输入访问密码。")
     with st.form("access_gate", clear_on_submit=True):
         candidate = st.text_input("访问密码", type="password")
         submitted = st.form_submit_button("进入")
@@ -75,11 +75,11 @@ require_access()
 
 mode = st.radio(
     "工作模式",
-    ["🤝 合伙人 Agent", "📊 手动决策台"],
+    ["电商 Agent", "手动决策台"],
     horizontal=True,
     label_visibility="collapsed",
 )
-if mode == "🤝 合伙人 Agent":
+if mode == "电商 Agent":
     render_partner_agent(REPO_ROOT)
     st.stop()
 
@@ -130,7 +130,7 @@ def call_openai_compatible(
                     "role": "system",
                     "content": (
                         "你是葡萄牙电商选品分析员。只能依据输入报告改写，不能新增销量、认证、尺寸或成本事实。"
-                        "输出给合伙人看的中文摘要：结论、三条依据、三项待确认、下一步。控制在350字。"
+                        "输出便于经营者决策的中文摘要：结论、三条依据、三项待确认、下一步。控制在350字。"
                     ),
                 },
                 {"role": "user", "content": report},
@@ -271,7 +271,7 @@ elif decision["status"] in {"VERIFY", "HOLD"}:
 else:
     st.error(f"结论：{decision['label']}。当前存在硬门槛，不进入测款。")
 
-tab1, tab2, tab3, tab4 = st.tabs(["决策依据", "成本透明账", "pt-PT 草稿", "合伙人待办"])
+tab1, tab2, tab3, tab4 = st.tabs(["决策依据", "成本透明账", "pt-PT 草稿", "开测待办"])
 with tab1:
     for reason in decision["reasons"]:
         st.markdown(f"<div class='gate'>{reason}</div>", unsafe_allow_html=True)
@@ -296,7 +296,7 @@ with tab3:
     st.markdown(f"### {candidate.get('pt_title') or name_pt}")
     for bullet in candidate.get("pt_bullets", []):
         st.markdown(f"- {bullet}")
-    st.warning("葡语必须由合伙人或母语者终审；尺寸、认证、材质等硬参数只能来自供应商文件。")
+    st.warning("葡语必须由母语者终审；尺寸、认证、材质等硬参数只能来自供应商文件。")
 with tab4:
     for item in decision["missing"]:
         st.checkbox(item, value=False, key=f"missing::{base['id']}::{item}")
@@ -304,9 +304,9 @@ with tab4:
 download_col, llm_col = st.columns([1, 1])
 with download_col:
     st.download_button(
-        "下载合伙人报告（Markdown）",
+        "下载选品决策报告（Markdown）",
         data=report.encode("utf-8"),
-        file_name=f"{candidate['id']}-partner-report.md",
+        file_name=f"{candidate['id']}-selection-report.md",
         mime="text/markdown",
         type="primary",
         width="stretch",
@@ -325,7 +325,7 @@ with llm_col:
                 st.error(f"LLM 调用失败：{type(exc).__name__}: {exc}")
 
 if st.session_state.get("llm_summary"):
-    st.markdown("#### 给合伙人的 AI 摘要")
+    st.markdown("#### AI 决策摘要")
     st.write(st.session_state["llm_summary"])
 
 st.caption(

@@ -1,4 +1,4 @@
-"""Streamlit chat UI for the partner-empowerment agent."""
+"""Streamlit chat UI for the Portugal e-commerce agent."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from deployment_security import server_api_key
 from partner_agent import PartnerAgentError, TOOL_SCHEMAS, run_partner_agent
 
 
-WELCOME = """你好，我是你的葡萄牙电商合伙人 Harness。
+WELCOME = """你好，我是葡萄牙电商 Agent。
 
-你只需要给目标，我会自己判断要调用哪些工具、观察结果并继续补证。例如：**“开放搜索葡萄牙市场，找 3 个仓库外的新候选；至少从两个角度搜索，再查 Trends 并说明还缺哪些成本和合规事实。”**按钮不会决定我的流程。"""
+直接告诉我目标，我会自主选择工具、观察结果并继续补证。例如：**“开放搜索葡萄牙市场，找 3 个仓库外的新候选；至少从两个角度搜索，再查 Trends 并说明还缺哪些成本和合规事实。”**按钮不会决定我的流程。"""
 
 
 def _render_audit(audit: list[dict]) -> None:
@@ -30,11 +30,11 @@ def _render_audit(audit: list[dict]) -> None:
 
 
 def render_partner_agent(repo_root: Path) -> None:
-    """Render the partner agent and stop before the manual dashboard is built."""
+    """Render the e-commerce agent and stop before the manual dashboard is built."""
     st.markdown(
         """
         <div style="padding:1rem 1.1rem;border:1px solid #d9e3df;border-radius:14px;background:#f7faf9;margin:.8rem 0 1rem">
-          <strong>Harness 模式：</strong>给目标 → Agent 动态选择工具 → 读取观察结果 → 继续补证 → 汇总结论。朋友补真实数据并做最终决定。
+          <strong>Agent 工作方式：</strong>给出目标 → 动态选择工具 → 读取结果 → 继续补证 → 汇总结论。真实数据和高风险动作始终由人确认。
         </div>
         """,
         unsafe_allow_html=True,
@@ -102,7 +102,7 @@ def render_partner_agent(repo_root: Path) -> None:
             st.markdown(question)
         with st.chat_message("assistant"):
             try:
-                with st.spinner("Harness 正在规划、调用工具并检查证据…"):
+                with st.spinner("Agent 正在规划、调用工具并检查证据…"):
                     outcome = run_partner_agent(
                         question,
                         history=previous,
@@ -131,9 +131,9 @@ def render_partner_agent(repo_root: Path) -> None:
     if st.session_state.partner_agent_reports:
         latest = st.session_state.partner_agent_reports[-1]
         st.download_button(
-            "下载最近生成的合伙人报告",
+            "下载最近生成的选品决策报告",
             data=latest["content"].encode("utf-8"),
-            file_name=f"{latest['sku_id']}-partner-agent-report.md",
+            file_name=f"{latest['sku_id']}-selection-report.md",
             mime="text/markdown",
             type="primary",
             width="stretch",

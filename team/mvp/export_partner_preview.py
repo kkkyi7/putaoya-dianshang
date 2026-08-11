@@ -102,7 +102,7 @@ def build_html(results: list[dict]) -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>葡萄牙电商智能体 · 合伙人预览</title>
+  <title>葡萄牙电商 Agent · 决策预览</title>
   <style>
     :root {{ --ink:#172018; --muted:#667067; --paper:#f5f1e8; --card:#fffdf8; --line:#dcd6c9; --green:#176b45; --amber:#a65c00; --red:#a63232; }}
     * {{ box-sizing:border-box; }} body {{ margin:0; color:var(--ink); background:var(--paper); font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.55; }}
@@ -141,7 +141,7 @@ def build_html(results: list[dict]) -> str:
     <div class="hero-result"><span>今天的建议</span><strong>{esc(candidate.get('name_zh'))}小预算测款</strong><span>{money(economics['contribution_margin_eur'])}/单</span></div>
   </header>
   <section class="cards">{cards}</section>
-  <p class="note"><strong>范围说明：</strong>当前成本和需求证据含估算，开测前必须由合伙人补齐真实采购价、MOQ、包装尺寸重量、葡萄牙物流报价和适用品类合规文件。智能体不会自动上架、采购或花广告费。</p>
+  <p class="note"><strong>范围说明：</strong>当前成本和需求证据含估算，开测前必须补齐真实采购价、MOQ、包装尺寸重量、葡萄牙物流报价和适用品类合规文件。Agent 不会自动上架、采购或花广告费。</p>
   {details}
   <footer>由仓库当前 Top3 数据生成 · 金额使用含 23% 葡萄牙 IVA 的口径 · 可直接打印为 PDF</footer>
 </main></body></html>"""
@@ -151,7 +151,8 @@ def main() -> None:
     results = [analyze_candidate(item) for item in load_candidates(REPO_ROOT)]
     preview_path = MVP_DIR / "partner-preview.html"
     report_path = MVP_DIR / "sample-partner-report.md"
-    preview_path.write_text(build_html(results), encoding="utf-8")
+    preview_html = "\n".join(line.rstrip() for line in build_html(results).splitlines()) + "\n"
+    preview_path.write_text(preview_html, encoding="utf-8")
     recommended = next((item for item in results if item["decision"]["status"] == "TEST"), results[0])
     report_path.write_text(build_partner_report(recommended), encoding="utf-8")
     print(preview_path)

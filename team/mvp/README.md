@@ -13,7 +13,7 @@ cd C:\cursor\putaoya-dianshang
 
 浏览器打开 `http://localhost:8501`。第一次运行会在项目 `.venv` 中安装 Streamlit。
 
-不启动服务也可以直接双击打开 `partner-preview.html`，或把它发给合伙人。页面是离线文件；打印时选择“另存为 PDF”即可发 PDF。
+不启动服务也可以直接双击打开 `partner-preview.html`，或把它作为离线演示页面分享。打印时选择“另存为 PDF”即可导出 PDF。
 
 ## 没有 API Key 也能做什么
 
@@ -21,12 +21,12 @@ cd C:\cursor\putaoya-dianshang
 - 修改采购、物流、售价、平台费、广告与退货假设；
 - 自动计算葡萄牙 23% IVA、贡献毛利和保本售价；
 - 执行合规红灯、负毛利和评分门禁；
-- 输出 pt-PT 上架草稿和合伙人待确认清单；
+- 输出 pt-PT 上架草稿和开测待确认清单；
 - 下载 Markdown 报告。
 
 手动决策台可以刷新 Google Trends；Agent 模式不依赖按钮，会按目标自行决定是否调用工具。Trends 遇到 429 时会明确记录失败并退回已有证据，不会阻断其他评估。
 
-## 合伙人 Agent 能做什么
+## 电商 Agent 能做什么
 
 - 用自然语言比较当前 Top3；
 - 通过开放网页搜索在仓库之外发现动态候选，不再被当前 3 个 SKU 限制；
@@ -35,7 +35,7 @@ cd C:\cursor\putaoya-dianshang
 - 拿到采购价和目标售价后，对任意新品做不写回仓库的临时测算；
 - 自主选择选品、成本模拟和报告工具；
 - 回答“采购涨价后还能不能做”一类条件问题；
-- 把结论解释成朋友能执行的下一步；
+- 把结论解释成可直接执行的下一步；
 - 明确标记估算和仍待确认的事实。
 
 “仓库候选池”和“开放机会发现”是两层：前者是团队已录入、可审计的数据；后者不会被当前 Top3 限制，但在补齐需求、竞品、供应商和合规证据前，不能冒充正式推荐。
@@ -44,7 +44,7 @@ Agent 只能分析和生成报告，不能自动采购、上架、投放或付�
 
 界面不依赖快捷按钮触发流程。可以直接输入高层目标，例如：
 
-> 完整评估当前 Top3。自己判断需要哪些证据，需求证据不足时查 Google Trends，结合毛利和合规给测试顺序，并列出朋友必须补的事实。
+> 完整评估当前 Top3。自己判断需要哪些证据，需求证据不足时查 Google Trends，结合毛利和合规给测试顺序，并列出开测前必须补齐的事实。
 
 也可以要求开放发现：
 
@@ -60,7 +60,7 @@ Agent 只能分析和生成报告，不能自动采购、上架、投放或付�
 
 密钥只粘贴到页面左侧密码框，不要写入仓库、截图或聊天记录。也可在启动前设置 `DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL` 和 `DEEPSEEK_MODEL` 环境变量。
 
-第一次给朋友展示时，可直接照着 [partner-demo.md](partner-demo.md) 的三分钟话术操作。
+第一次展示时，可直接照着 [partner-demo.md](partner-demo.md) 的三分钟话术操作。
 
 ## 可选 LLM 增强
 
@@ -80,7 +80,7 @@ $env:DEEPSEEK_MODEL="deepseek-v4-flash"
 .\.venv\Scripts\python.exe -m unittest team\mvp\test_copilot.py -v
 ```
 
-重新生成合伙人预览和示例报告：
+重新生成离线预览和示例报告：
 
 ```powershell
 .\.venv\Scripts\python.exe team\mvp\export_partner_preview.py

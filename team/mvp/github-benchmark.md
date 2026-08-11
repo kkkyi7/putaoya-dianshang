@@ -17,7 +17,7 @@
 1. 读取仓库当前 Top3；
 2. 按葡萄牙 23% IVA 口径计算单件贡献和保本售价；
 3. 执行合规、负毛利和 7 维评分门禁；
-4. 生成 pt-PT 上架草稿及合伙人待补事实；
+4. 生成 pt-PT 上架草稿及开测待补事实；
 5. 下载可审计的 Markdown 报告。
 
-实时 Google Trends 是可选增强，失败时核心评估仍能运行。手动决策台不依赖 LLM；合伙人 Agent 需要支持 OpenAI tool/function calling 的模型。v0.1 不连接真实店铺，不自动采购、上架或投放。
+实时 Google Trends 是可选增强，失败时核心评估仍能运行。手动决策台不依赖 LLM；电商 Agent 需要支持 OpenAI tool/function calling 的模型。v0.1 不连接真实店铺，不自动采购、上架或投放。
