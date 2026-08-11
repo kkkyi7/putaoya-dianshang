@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>葡萄牙电商智能体 · 合伙人预览</title>
+  <style>
+    :root { --ink:#172018; --muted:#667067; --paper:#f5f1e8; --card:#fffdf8; --line:#dcd6c9; --green:#176b45; --amber:#a65c00; --red:#a63232; }
+    * { box-sizing:border-box; } body { margin:0; color:var(--ink); background:var(--paper); font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.55; }
+    main { width:min(1080px,calc(100% - 32px)); margin:0 auto 64px; }
+    header { padding:72px 0 38px; border-bottom:1px solid var(--line); }
+    h1 { margin:10px 0 14px; max-width:780px; font-size:clamp(34px,6vw,66px); line-height:1.02; letter-spacing:-.04em; }
+    h2 { margin:2px 0 0; font-size:30px; } h3 { margin:0 0 12px; font-size:16px; }
+    .eyebrow { margin:0; color:var(--green); font-size:12px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+    .lede { max-width:760px; color:var(--muted); font-size:18px; }
+    .hero-result { display:inline-flex; gap:10px; align-items:center; margin-top:18px; padding:12px 16px; border:1px solid #a8cbb7; border-radius:99px; background:#e8f5ec; }
+    .hero-result strong { color:var(--green); }
+    .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:28px 0 38px; }
+    .card { min-height:130px; padding:18px; display:flex; flex-direction:column; gap:7px; border:1px solid var(--line); border-radius:18px; background:var(--card); }
+    .card strong { font-size:18px; } .card small,.muted { color:var(--muted); } .test { border-color:#9bcaae; } .verify { border-color:#dfc18f; } .no_go { border-color:#e0a7a7; }
+    .candidate { margin:26px 0; padding:28px; border:1px solid var(--line); border-radius:22px; background:var(--card); box-shadow:0 10px 28px rgba(48,42,31,.05); }
+    .candidate-head { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; padding-bottom:20px; border-bottom:1px solid var(--line); }
+    .decision { padding:9px 13px; border-radius:999px; background:#e8f5ec; color:var(--green); font-weight:800; white-space:nowrap; }
+    .verify .decision { background:#fff3dd; color:var(--amber); } .no_go .decision { background:#fdeaea; color:var(--red); }
+    .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:22px 0; }
+    .metrics div { padding:14px; border-radius:14px; background:#f2eee5; } .metrics span,.metrics strong { display:block; } .metrics span { color:var(--muted); font-size:12px; } .metrics strong { margin-top:3px; font-size:22px; }
+    details { padding:15px 17px; border:1px solid var(--line); border-radius:14px; } summary { cursor:pointer; font-weight:750; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-top:28px; }
+    ul { padding-left:20px; } .scores { list-style:none; padding:0; margin:0; } .scores li { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dotted var(--line); }
+    table { width:100%; border-collapse:collapse; } td,th { padding:7px 0; text-align:left; border-bottom:1px dotted var(--line); } td:last-child,th:last-child { text-align:right; }
+    .note { margin-top:34px; padding:18px; color:var(--muted); border-left:4px solid var(--amber); background:#fff8e9; }
+    footer { padding-top:30px; color:var(--muted); font-size:13px; }
+    @media (max-width:760px) { .cards,.grid { grid-template-columns:1fr; } .metrics { grid-template-columns:1fr 1fr; } .candidate-head { display:block; } .decision { display:inline-block; margin-top:14px; } }
+    @media print { body { background:white; } header { padding-top:20px; } .candidate { break-inside:avoid; box-shadow:none; } details { display:block; } }
+  </style>
+</head>
+<body><main>
+  <header>
+    <p class="eyebrow">Portugal Commerce Copilot · v0.1</p>
+    <h1>不是聊天机器人，<br>是可核算的选品决策台。</h1>
+    <p class="lede">把候选商品、葡萄牙 IVA、采购物流、平台费、广告退货预留和合规门槛放进同一个可审计流程。无 API Key 也能工作。</p>
+    <div class="hero-result"><span>今天的建议</span><strong>可扩展厨柜收纳套装小预算测款</strong><span>€5.35/单</span></div>
+  </header>
+  <section class="cards">
+        <div class="card test">
+          <span>可扩展厨柜收纳套装</span>
+          <strong>建议小预算测款</strong>
+          <small>27/35 · €5.35/单</small>
+        </div>
+
+        <div class="card hold">
+          <span>定时宠物喂食器</span>
+          <strong>观察/改方案</strong>
+          <small>23/35 · €4.08/单</small>
+        </div>
+
+        <div class="card no_go">
+          <span>吹风机梳</span>
+          <strong>暂不做</strong>
+          <small>20/35 · €-2.16/单</small>
+        </div>
+        </section>
+  <p class="note"><strong>范围说明：</strong>当前成本和需求证据含估算，开测前必须由合伙人补齐真实采购价、MOQ、包装尺寸重量、葡萄牙物流报价和适用品类合规文件。智能体不会自动上架、采购或花广告费。</p>
+
+    <article class="candidate test">
+      <div class="candidate-head">
+        <div>
+          <p class="eyebrow">ORG-KIT-EXPAND-01 · 合规 G</p>
+          <h2>可扩展厨柜收纳套装</h2>
+          <p class="muted">organizador de gaveta expandível kit</p>
+        </div>
+        <div class="decision">建议小预算测款</div>
+      </div>
+      <div class="metrics">
+        <div><span>综合分</span><strong>27/35</strong></div>
+        <div><span>含税售价</span><strong>€34.90</strong></div>
+        <div><span>单件贡献</span><strong>€5.35</strong></div>
+        <div><span>贡献率</span><strong>15.3%</strong></div>
+      </div>
+      <details open>
+        <summary>为什么是这个结论</summary>
+        <ul><li>评分、合规与贡献毛利同时过线。</li></ul>
+      </details>
+      <div class="grid">
+        <section>
+          <h3>7 维评分</h3>
+          <ul class="scores"><li><span>需求证据</span><strong>4/5</strong></li><li><span>竞争空间</span><strong>2/5</strong></li><li><span>毛利空间</span><strong>4/5</strong></li><li><span>视频可拍性</span><strong>5/5</strong></li><li><span>合规容易度</span><strong>5/5</strong></li><li><span>物流友好</span><strong>4/5</strong></li><li><span>复购/配件生态</span><strong>3/5</strong></li></ul>
+        </section>
+        <section>
+          <h3>成本口径</h3>
+          <table>
+            <tr><td>采购折欧</td><td>€6.79</td></tr>
+            <tr><td>葡萄牙 IVA 预留</td><td>€6.53</td></tr>
+            <tr><td>平台费</td><td>€5.23</td></tr>
+            <tr><td>其余成本</td><td>€11.00</td></tr>
+            <tr><th>保本含税售价</th><th>€26.83</th></tr>
+          </table>
+        </section>
+      </div>
+      <div class="grid">
+        <section>
+          <h3>pt-PT 上架草稿</h3>
+          <p><strong>Organizador de Gaveta de Cozinha Expandível – Kit de Arrumação</strong></p>
+          <ul><li>Adapta-se à largura da gaveta sem ferramentas.</li><li>Kit para talheres e especiarias que aproveita melhor o espaço.</li><li>Transformação antes/depois fácil de mostrar em poucos segundos.</li></ul>
+        </section>
+        <section>
+          <h3>开测前必须补齐</h3>
+          <ul class="checklist"><li>真实出厂价与 MOQ</li><li>包装后尺寸/重量</li><li>葡萄牙实际物流报价</li></ul>
+        </section>
+      </div>
+    </article>
+
+    <article class="candidate hold">
+      <div class="candidate-head">
+        <div>
+          <p class="eyebrow">FEED-TIMER-01 · 合规 Y</p>
+          <h2>定时宠物喂食器</h2>
+          <p class="muted">comedouro automático com temporizador</p>
+        </div>
+        <div class="decision">观察/改方案</div>
+      </div>
+      <div class="metrics">
+        <div><span>综合分</span><strong>23/35</strong></div>
+        <div><span>含税售价</span><strong>€54.90</strong></div>
+        <div><span>单件贡献</span><strong>€4.08</strong></div>
+        <div><span>贡献率</span><strong>7.4%</strong></div>
+      </div>
+      <details open>
+        <summary>为什么是这个结论</summary>
+        <ul><li>综合分或毛利安全垫不足，先改货源、套装或售价。</li><li>合规黄灯：证书、标签或说明书需人工核验。</li><li>贡献毛利率低于 15%，广告与退货波动会迅速吞掉利润。</li><li>综合评分低于优先测款线 25/35。</li></ul>
+      </details>
+      <div class="grid">
+        <section>
+          <h3>7 维评分</h3>
+          <ul class="scores"><li><span>需求证据</span><strong>4/5</strong></li><li><span>竞争空间</span><strong>2/5</strong></li><li><span>毛利空间</span><strong>3/5</strong></li><li><span>视频可拍性</span><strong>5/5</strong></li><li><span>合规容易度</span><strong>2/5</strong></li><li><span>物流友好</span><strong>3/5</strong></li><li><span>复购/配件生态</span><strong>4/5</strong></li></ul>
+        </section>
+        <section>
+          <h3>成本口径</h3>
+          <table>
+            <tr><td>采购折欧</td><td>€14.81</td></tr>
+            <tr><td>葡萄牙 IVA 预留</td><td>€10.27</td></tr>
+            <tr><td>平台费</td><td>€8.23</td></tr>
+            <tr><td>其余成本</td><td>€17.50</td></tr>
+            <tr><th>保本含税售价</th><th>€48.74</th></tr>
+          </table>
+        </section>
+      </div>
+      <div class="grid">
+        <section>
+          <h3>pt-PT 上架草稿</h3>
+          <p><strong>Comedouro Automático com Temporizador para Cães e Gatos</strong></p>
+          <ul><li>Programa refeições mesmo quando está fora de casa.</li><li>Funcionamento simples, sem aplicação nem ligação Wi-Fi.</li><li>Peças removíveis para uma limpeza mais prática.</li></ul>
+        </section>
+        <section>
+          <h3>开测前必须补齐</h3>
+          <ul class="checklist"><li>真实出厂价与 MOQ</li><li>包装后尺寸/重量</li><li>葡萄牙实际物流报价</li><li>CE/欧代/标签等适用品类文件</li></ul>
+        </section>
+      </div>
+    </article>
+
+    <article class="candidate no_go">
+      <div class="candidate-head">
+        <div>
+          <p class="eyebrow">HAIR-BRUSH-DRY-01 · 合规 Y</p>
+          <h2>吹风机梳</h2>
+          <p class="muted">escova secadora</p>
+        </div>
+        <div class="decision">暂不做</div>
+      </div>
+      <div class="metrics">
+        <div><span>综合分</span><strong>20/35</strong></div>
+        <div><span>含税售价</span><strong>€39.90</strong></div>
+        <div><span>单件贡献</span><strong>€-2.16</strong></div>
+        <div><span>贡献率</span><strong>-5.4%</strong></div>
+      </div>
+      <details open>
+        <summary>为什么是这个结论</summary>
+        <ul><li>当前售价下贡献毛利为负。</li><li>合规黄灯：证书、标签或说明书需人工核验。</li><li>贡献毛利率低于 15%，广告与退货波动会迅速吞掉利润。</li><li>综合评分低于优先测款线 25/35。</li></ul>
+      </details>
+      <div class="grid">
+        <section>
+          <h3>7 维评分</h3>
+          <ul class="scores"><li><span>需求证据</span><strong>4/5</strong></li><li><span>竞争空间</span><strong>1/5</strong></li><li><span>毛利空间</span><strong>3/5</strong></li><li><span>视频可拍性</span><strong>5/5</strong></li><li><span>合规容易度</span><strong>2/5</strong></li><li><span>物流友好</span><strong>3/5</strong></li><li><span>复购/配件生态</span><strong>2/5</strong></li></ul>
+        </section>
+        <section>
+          <h3>成本口径</h3>
+          <table>
+            <tr><td>采购折欧</td><td>€11.11</td></tr>
+            <tr><td>葡萄牙 IVA 预留</td><td>€7.46</td></tr>
+            <tr><td>平台费</td><td>€5.98</td></tr>
+            <tr><td>其余成本</td><td>€17.50</td></tr>
+            <tr><th>保本含税售价</th><th>€43.15</th></tr>
+          </table>
+        </section>
+      </div>
+      <div class="grid">
+        <section>
+          <h3>pt-PT 上架草稿</h3>
+          <p><strong>Escova Secadora para Secar e Modelar o Cabelo</strong></p>
+          <ul><li>Seca e modela num único passo.</li><li>Pensada para uma rotina mais rápida antes de sair.</li><li>Utilizar apenas com ficha europeia e documentação de segurança válida.</li></ul>
+        </section>
+        <section>
+          <h3>开测前必须补齐</h3>
+          <ul class="checklist"><li>包装后尺寸/重量</li><li>葡萄牙实际物流报价</li><li>CE/欧代/标签等适用品类文件</li></ul>
+        </section>
+      </div>
+    </article>
+
+  <footer>由仓库当前 Top3 数据生成 · 金额使用含 23% 葡萄牙 IVA 的口径 · 可直接打印为 PDF</footer>
+</main></body></html>
