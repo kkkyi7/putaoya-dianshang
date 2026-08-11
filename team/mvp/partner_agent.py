@@ -179,7 +179,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
-            "name": "generate_partner_report",
+            "name": "generate_selection_report",
             "description": "为一个候选生成完整的 Markdown 选品决策报告。",
             "parameters": {
                 "type": "object",
@@ -690,7 +690,7 @@ def execute_tool(
         )
         return summary
 
-    if name == "generate_partner_report":
+    if name == "generate_selection_report":
         candidate = _get_candidate(str(arguments.get("sku_id", "")), repo_root)
         result = analyze_candidate(candidate)
         return {
@@ -746,7 +746,7 @@ def run_partner_agent(
     reports = [
         {"sku_id": item["sku_id"], "content": item["content"]}
         for item in outcome["artifacts"]
-        if item.get("kind") == "partner_report"
+        if item.get("kind") == "selection_report"
     ]
     return {
         "answer": outcome["answer"],

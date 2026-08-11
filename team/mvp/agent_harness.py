@@ -207,7 +207,7 @@ class AgentHarness:
                     if result.get("report_markdown"):
                         artifacts.append(
                             {
-                                "kind": "partner_report",
+                                "kind": "selection_report",
                                 "sku_id": str(result.get("sku_id", "report")),
                                 "content": str(result["report_markdown"]),
                             }
