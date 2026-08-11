@@ -1,0 +1,7 @@
+.git
+.venv
+.codex-tmp
+**/__pycache__
+**/*.pyc
+.env
+.streamlit/secrets.toml

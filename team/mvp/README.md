@@ -87,3 +87,29 @@ $env:DEEPSEEK_MODEL="deepseek-v4-flash"
 ```
 
 核心算法在 `copilot.py`，界面在 `app.py`。v0.1 不连接真实店铺，不自动采购、不自动投放。
+
+## Docker 与无域名演示部署
+
+从仓库根目录构建：
+
+```bash
+docker build -f team/mvp/Dockerfile -t portugal-commerce-agent .
+docker run -d --restart unless-stopped \
+  --name portugal-commerce-agent \
+  --env-file /etc/portugal-agent.env \
+  -p 127.0.0.1:8501:8501 \
+  portugal-commerce-agent
+```
+
+`/etc/portugal-agent.env` 至少配置 `APP_ACCESS_PASSWORD`；可选配置 `DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL` 和 `DEEPSEEK_MODEL`。服务端 API Key 不会渲染到浏览器密码框。
+
+没有域名时，可用 Cloudflare Quick Tunnel 为内部演示生成临时 HTTPS 地址：
+
+```bash
+docker run -d --restart unless-stopped --network host \
+  --name portugal-commerce-tunnel \
+  cloudflare/cloudflared:latest tunnel --no-autoupdate \
+  --url http://127.0.0.1:8501
+```
+
+从 `docker logs portugal-commerce-tunnel` 读取 `https://*.trycloudflare.com` 地址。Quick Tunnel 只用于演示，重启后 URL 可能变化。

@@ -21,6 +21,11 @@ from copilot import (  # noqa: E402
     build_partner_report,
     load_candidates,
 )
+from deployment_security import (  # noqa: E402
+    access_password,
+    password_matches,
+    server_api_key,
+)
 from partner_agent_ui import render_partner_agent  # noqa: E402
 
 
@@ -45,6 +50,28 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+
+def require_access() -> None:
+    """Stop public deployments at a small password gate when configured."""
+    expected = access_password()
+    if not expected or st.session_state.get("access_granted"):
+        return
+
+    st.title("🔐 Portugal Commerce Copilot")
+    st.caption("这是合伙人内部演示，请输入访问密码。")
+    with st.form("access_gate", clear_on_submit=True):
+        candidate = st.text_input("访问密码", type="password")
+        submitted = st.form_submit_button("进入")
+    if submitted:
+        if password_matches(candidate, expected):
+            st.session_state.access_granted = True
+            st.rerun()
+        st.error("访问密码不正确")
+    st.stop()
+
+
+require_access()
 
 mode = st.radio(
     "工作模式",
@@ -128,11 +155,12 @@ with st.sidebar:
     exchange_rate = st.number_input("汇率：1 EUR = CNY", 1.0, 20.0, 8.1, 0.1)
     st.divider()
     st.subheader("可选 LLM 增强")
-    api_key = st.text_input(
-        "API Key（仅当前会话）",
-        value=os.getenv("DEEPSEEK_API_KEY", os.getenv("OPENAI_API_KEY", "")),
-        type="password",
-    )
+    deployed_api_key = server_api_key()
+    if deployed_api_key:
+        api_key = deployed_api_key
+        st.success("已连接服务器端模型凭据，密钥不会发送到浏览器。")
+    else:
+        api_key = st.text_input("API Key（仅当前会话）", value="", type="password")
     base_url = st.text_input(
         "OpenAI 兼容 Base URL",
         value=os.getenv(

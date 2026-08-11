@@ -7,6 +7,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from deployment_security import server_api_key
 from partner_agent import PartnerAgentError, TOOL_SCHEMAS, run_partner_agent
 
 
@@ -41,12 +42,17 @@ def render_partner_agent(repo_root: Path) -> None:
 
     with st.sidebar:
         st.header("Agent 模型")
-        agent_api_key = st.text_input(
-            "API Key（仅当前会话）",
-            value=os.getenv("DEEPSEEK_API_KEY", os.getenv("OPENAI_API_KEY", "")),
-            type="password",
-            key="partner_agent_api_key",
-        )
+        deployed_api_key = server_api_key()
+        if deployed_api_key:
+            agent_api_key = deployed_api_key
+            st.success("已连接服务器端模型凭据，密钥不会发送到浏览器。")
+        else:
+            agent_api_key = st.text_input(
+                "API Key（仅当前会话）",
+                value="",
+                type="password",
+                key="partner_agent_api_key",
+            )
         agent_base_url = st.text_input(
             "OpenAI 兼容 Base URL",
             value=os.getenv(
