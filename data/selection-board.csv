@@ -1,7 +1,7 @@
 id,date,name_zh,name_pt,category,status,score_total,margin_est,compliance,trends_note,source_url,owner,next_action
-ORG-KIT-EXPAND-01,2026-08-03,可扩展厨柜收纳套装,organizador de gaveta expandível kit,home_kitchen,top3,27,mid_positive_at_34.9,G,Amazon.es organizers strong; ANACOM home goods,https://www.amazon.es/dp/B0CGCFYGLK,AI,partner_confirm_supply
-FEED-TIMER-01,2026-08-03,定时宠物喂食器,comedouro automático com temporizador,pet,top3,23,thin_until_certified,Y,Amazon.es auto feeders BSR,https://www.amazon.es/gp/bestsellers/pet-supplies/13442200031,AI,need_CE_docs
-HAIR-BRUSH-DRY-01,2026-08-03,吹风机梳,escova secadora,beauty,top3,20,fragile_in_red_ocean,Y,beauty high penetration PT ecommerce,https://www.anacom.pt/,AI,observe_unless_exclusive
+ORG-KIT-EXPAND-01,2026-08-03,可扩展厨柜收纳套装,organizador de gaveta expandível kit,home_kitchen,top3,41,mid_positive_at_34.9,G,Amazon.es organizers strong; ANACOM home goods,https://www.amazon.es/dp/B0CGCFYGLK,AI,partner_confirm_supply
+FEED-TIMER-01,2026-08-03,定时宠物喂食器,comedouro automático com temporizador,pet,top3,33,thin_until_certified,Y,Amazon.es auto feeders BSR,https://www.amazon.es/gp/bestsellers/pet-supplies/13442200031,AI,need_CE_docs
+HAIR-BRUSH-DRY-01,2026-08-03,吹风机梳,escova secadora,beauty,top3,30,fragile_in_red_ocean,Y,beauty high penetration PT ecommerce,https://www.anacom.pt/,AI,observe_unless_exclusive
 MOP-SPIN-01,2026-08-03,旋转拖把,esfregona rotativa,home_kitchen,killed,0,,G,price war,seed_list,AI,archived_price_war
 FOUNTAIN-CAT-01,2026-08-03,猫喝水喷泉,fonte de água para gatos,pet,idea,0,,Y,pet convenience trend,,AI,observe
 BAND-ELASTIC-01,2026-08-03,弹力带套装,banda elástica,health,killed,0,,G,red ocean commodity,seed_list,AI,archived

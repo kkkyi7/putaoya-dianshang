@@ -5,7 +5,13 @@ from __future__ import annotations
 import html
 from pathlib import Path
 
-from copilot import SCORE_FIELDS, analyze_candidate, build_partner_report, load_candidates
+from copilot import (
+    SCORE_FIELDS,
+    analyze_candidate,
+    build_partner_report,
+    load_candidates,
+    score_max,
+)
 
 
 MVP_DIR = Path(__file__).resolve().parent
@@ -24,6 +30,8 @@ def render_candidate(result: dict) -> str:
     candidate = result["candidate"]
     economics = result["economics"]
     decision = result["decision"]
+    supply = result.get("supply") or {}
+    score_cap = result.get("score_max") or score_max()
     score_cells = "".join(
         f"<li><span>{esc(label)}</span><strong>{int(candidate['scores'].get(key, 1))}/5</strong></li>"
         for key, label in SCORE_FIELDS
@@ -42,7 +50,7 @@ def render_candidate(result: dict) -> str:
         <div class="decision">{esc(decision['label'])}</div>
       </div>
       <div class="metrics">
-        <div><span>综合分</span><strong>{result['score_total']}/35</strong></div>
+        <div><span>综合分</span><strong>{result['score_total']}/{score_cap}</strong></div>
         <div><span>含税售价</span><strong>{money(economics['price_eur'])}</strong></div>
         <div><span>单件贡献</span><strong>{money(economics['contribution_margin_eur'])}</strong></div>
         <div><span>贡献率</span><strong>{economics['margin_pct']:.1%}</strong></div>
@@ -53,7 +61,7 @@ def render_candidate(result: dict) -> str:
       </details>
       <div class="grid">
         <section>
-          <h3>7 维评分</h3>
+          <h3>{len(SCORE_FIELDS)} 维评分</h3>
           <ul class="scores">{score_cells}</ul>
         </section>
         <section>
@@ -64,6 +72,8 @@ def render_candidate(result: dict) -> str:
             <tr><td>平台费</td><td>{money(economics['platform_fee_eur'])}</td></tr>
             <tr><td>其余成本</td><td>{money(economics['fixed_cost_eur'] - economics['factory_eur'])}</td></tr>
             <tr><th>保本含税售价</th><th>{money(economics['break_even_price_eur'])}</th></tr>
+            <tr><td>首批资金占用</td><td>{money(supply.get('first_batch_cash_eur', 0))}</td></tr>
+            <tr><td>总交期</td><td>{int(supply.get('total_lead_days', 0))} 天</td></tr>
           </table>
         </section>
       </div>
@@ -89,7 +99,7 @@ def build_html(results: list[dict]) -> str:
         <div class="card {result['decision']['status'].lower()}">
           <span>{esc(result['candidate']['name_zh'])}</span>
           <strong>{esc(result['decision']['label'])}</strong>
-          <small>{result['score_total']}/35 · {money(result['economics']['contribution_margin_eur'])}/单</small>
+          <small>{result['score_total']}/{result.get('score_max') or score_max()} · {money(result['economics']['contribution_margin_eur'])}/单</small>
         </div>
         """
         for result in results

@@ -20,7 +20,8 @@ cd C:\cursor\putaoya-dianshang
 - 读取仓库当前 Top3 候选；
 - 修改采购、物流、售价、平台费、广告与退货假设；
 - 自动计算葡萄牙 23% IVA、贡献毛利和保本售价；
-- 执行合规红灯、负毛利和评分门禁；
+- 执行合规红灯、负毛利、11 维评分和 MOQ 首批资金门禁；
+- 查看供应链快照：起订量、交期、供应商状态、首批资金占用；
 - 输出 pt-PT 上架草稿和开测待确认清单；
 - 下载 Markdown 报告。
 
@@ -86,6 +87,12 @@ $env:DEEPSEEK_MODEL="deepseek-v4-flash"
 .\.venv\Scripts\python.exe team\mvp\export_partner_preview.py
 ```
 
+本地生成一期周报（写入仓库根目录 `reports/`，该目录不入库）：
+
+```powershell
+.\.venv\Scripts\python.exe team\mvp\weekly_report.py
+```
+
 核心算法在 `copilot.py`，界面在 `app.py`。v0.1 不连接真实店铺，不自动采购、不自动投放。
 
 ## Docker 与无域名演示部署
@@ -97,11 +104,13 @@ docker build -f team/mvp/Dockerfile -t portugal-commerce-agent .
 docker run -d --restart unless-stopped \
   --name portugal-commerce-agent \
   --env-file /etc/portugal-agent.env \
+  -e REPORT_DIR=/app/reports \
+  -v /opt/portugal-agent/reports:/app/reports \
   -p 127.0.0.1:8501:8501 \
   portugal-commerce-agent
 ```
 
-`/etc/portugal-agent.env` 至少配置 `APP_ACCESS_PASSWORD`；可选配置 `DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL` 和 `DEEPSEEK_MODEL`。服务端 API Key 不会渲染到浏览器密码框。
+`/etc/portugal-agent.env` 至少配置 `APP_ACCESS_PASSWORD`；可选配置 `DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL`、`DEEPSEEK_MODEL` 和 `FIRST_BATCH_BUDGET_EUR`（默认 500）。服务端 API Key 不会渲染到浏览器密码框。周一自动周报见 [weekly-report-timer.md](../runbooks/weekly-report-timer.md)。
 
 没有域名时，可用 Cloudflare Quick Tunnel 为内部演示生成临时 HTTPS 地址：
 

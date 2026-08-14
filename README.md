@@ -5,7 +5,7 @@
 
 > 角色约定：**合伙人**负责店铺、供应链、投放预算与合规主体；**AI 侧**负责选品情报、内容/广告流水线、Agent 编排与本地化产出。
 
-## 当前进度（2026-08-10）
+## 当前进度（2026-08-13）
 
 | 里程碑 | 状态 |
 |--------|------|
@@ -13,7 +13,8 @@
 | **M1** n8n + A1 选品情报员 | 🧱 脚手架已就绪 → `team/runbooks/m1-n8n-setup.md` |
 | **M2** 一键作战包流水线 | 🧱 骨架已就绪 → `team/runbooks/m2-pipeline.md` |
 | **M3** 合伙人周循环 + A7 | 🧱 表单/工作流已就绪 → `team/runbooks/m3-partner-loop.md` |
-| **可用 MVP** 合伙人 Agent + 选品决策台 | ✅ Agent 工具调用；手动台无 Key 可用 → `team/mvp/README.md` |
+| **可用 MVP** 合伙人 Agent + 选品决策台 | ✅ 11 维评分含供应链门禁；手动台无 Key 可用 → `team/mvp/README.md` |
+| **周一周报** 自动出选品报告 | ✅ 生成器 + 档案页；服务器 cron 见 `team/runbooks/weekly-report-timer.md` |
 
 路线图摘要：[docs/roadmap.md](docs/roadmap.md)
 
@@ -23,7 +24,7 @@
 .\team\mvp\run.ps1
 ```
 
-打开 `http://localhost:8501`，默认进入面向朋友的“合伙人 Agent”；切换到手动决策台后，无模型也能使用。不启动服务时也可直接打开或转发 [合伙人离线预览](team/mvp/partner-preview.html)。首次演示可照着 [三分钟话术](team/mvp/partner-demo.md) 操作，设计取舍见 [GitHub 电商智能体对照](team/mvp/github-benchmark.md)。
+打开 `http://localhost:8501`，默认进入面向朋友的“合伙人 Agent”；切换到手动决策台后，无模型也能使用；「周报档案」阅读每周一自动生成的选品周报。不启动服务时也可直接打开或转发 [合伙人离线预览](team/mvp/partner-preview.html)。首次演示可照着 [三分钟话术](team/mvp/partner-demo.md) 操作，设计取舍见 [GitHub 电商智能体对照](team/mvp/github-benchmark.md)。
 
 ## 本周作战包（样板品）
 
@@ -79,4 +80,5 @@ docker compose --env-file .env up -d
 
 - 初始化调研入库：2026-08-02  
 - M0 样板作战包：2026-08-03  
-- 下一步：合伙人补齐证件/平台信息；启用 n8n A1 周报
+- 供应链评分与周一自动周报：2026-08-13
+- 下一步：合伙人补齐证件/平台信息；周六用周报/决策台演示价值

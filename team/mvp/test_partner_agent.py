@@ -112,6 +112,8 @@ class PartnerAgentToolTests(unittest.TestCase):
         )
         self.assertEqual("TEST", result["decision_code"])
         self.assertEqual(5.35, result["contribution_eur"])
+        self.assertEqual("41/55", result["score"])
+        self.assertIn("first_batch_cash_eur", result)
 
     def test_simulation_does_not_write_and_can_change_decision(self) -> None:
         simulated = execute_tool(
@@ -127,6 +129,19 @@ class PartnerAgentToolTests(unittest.TestCase):
         self.assertTrue(simulated["simulation_only"])
         self.assertEqual("NO_GO", simulated["decision_code"])
         self.assertEqual("TEST", original["decision_code"])
+
+    def test_simulation_can_apply_moq_cash_gate(self) -> None:
+        simulated = execute_tool(
+            "simulate_cost",
+            {
+                "sku_id": "ORG-KIT-EXPAND-01",
+                "moq_units": 200,
+                "first_batch_budget_eur": 500,
+            },
+            repo_root=REPO_ROOT,
+        )
+        self.assertEqual("VERIFY", simulated["decision_code"])
+        self.assertGreater(simulated["first_batch_cash_eur"], 500)
 
     def test_red_compliance_cannot_be_bypassed(self) -> None:
         result = execute_tool(

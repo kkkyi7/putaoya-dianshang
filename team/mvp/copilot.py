@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
+import os
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,32 @@ SCORE_FIELDS: tuple[tuple[str, str], ...] = (
     ("compliance_ease", "合规容易度"),
     ("logistics", "物流友好"),
     ("ecosystem", "复购/配件生态"),
+    ("supply", "供应商可靠与可替代性"),
+    ("cash", "MOQ 资金占用与周转"),
+    ("leadtime", "交期与补货弹性"),
+    ("inventory", "库存/破损/季节风险"),
 )
+
+DEFAULT_FIRST_BATCH_BUDGET_EUR = 500.0
+LEAD_TIME_WARN_DAYS = 45
+SUPPLIER_STATUSES = ("confirmed", "unconfirmed", "multi_quote")
+TEST_SCORE_MIN = 39
+VERIFY_SCORE_MIN = 34
+
+
+def score_max() -> int:
+    return len(SCORE_FIELDS) * 5
+
+
+def default_first_batch_budget_eur() -> float:
+    raw = os.getenv("FIRST_BATCH_BUDGET_EUR", "").strip()
+    if not raw:
+        return DEFAULT_FIRST_BATCH_BUDGET_EUR
+    try:
+        value = float(raw)
+    except ValueError:
+        return DEFAULT_FIRST_BATCH_BUDGET_EUR
+    return value if value > 0 else DEFAULT_FIRST_BATCH_BUDGET_EUR
 
 
 SCORE_PROFILES: dict[str, dict[str, int]] = {
@@ -31,6 +57,10 @@ SCORE_PROFILES: dict[str, dict[str, int]] = {
         "compliance_ease": 5,
         "logistics": 4,
         "ecosystem": 3,
+        "supply": 4,
+        "cash": 4,
+        "leadtime": 3,
+        "inventory": 3,
     },
     "FEED-TIMER-01": {
         "demand": 4,
@@ -40,6 +70,10 @@ SCORE_PROFILES: dict[str, dict[str, int]] = {
         "compliance_ease": 2,
         "logistics": 3,
         "ecosystem": 4,
+        "supply": 3,
+        "cash": 2,
+        "leadtime": 3,
+        "inventory": 2,
     },
     "HAIR-BRUSH-DRY-01": {
         "demand": 4,
@@ -49,6 +83,10 @@ SCORE_PROFILES: dict[str, dict[str, int]] = {
         "compliance_ease": 2,
         "logistics": 3,
         "ecosystem": 2,
+        "supply": 3,
+        "cash": 2,
+        "leadtime": 3,
+        "inventory": 2,
     },
 }
 
@@ -139,10 +177,19 @@ def load_candidates(repo_root: Path) -> list[dict[str, Any]]:
                 "ads_reserve_eur": _to_float(cost.get("ads_reserve_eur")),
                 "return_reserve_eur": _to_float(cost.get("return_reserve_eur")),
                 "price_eur": _to_float(cost.get("price_eur")),
+                "moq_units": int(_to_float(cost.get("moq_units"))),
+                "production_lead_days": int(_to_float(cost.get("production_lead_days"))),
+                "shipping_lead_days": int(_to_float(cost.get("shipping_lead_days"))),
+                "supplier_status": _normalize_supplier_status(cost.get("supplier_status")),
                 "cost_assumptions": cost.get("assumptions", ""),
             }
         )
     return candidates
+
+
+def _normalize_supplier_status(value: Any) -> str:
+    status = str(value or "unconfirmed").strip().lower()
+    return status if status in SUPPLIER_STATUSES else "unconfirmed"
 
 
 def calculate_unit_economics(
@@ -188,13 +235,48 @@ def score_candidate(scores: dict[str, Any]) -> int:
     return sum(max(1, min(5, int(scores.get(key, 1)))) for key, _ in SCORE_FIELDS)
 
 
+def supply_chain_snapshot(
+    candidate: dict[str, Any], economics: dict[str, float]
+) -> dict[str, Any]:
+    """Deterministic first-batch cash, lead time, and supplier snapshot."""
+    moq = max(0, int(_to_float(candidate.get("moq_units"))))
+    production = max(0, int(_to_float(candidate.get("production_lead_days"))))
+    shipping = max(0, int(_to_float(candidate.get("shipping_lead_days"))))
+    landed = (
+        economics["factory_eur"]
+        + _to_float(candidate.get("freight_eur"))
+        + _to_float(candidate.get("duty_eur"))
+    )
+    return {
+        "moq_units": moq,
+        "production_lead_days": production,
+        "shipping_lead_days": shipping,
+        "total_lead_days": production + shipping,
+        "supplier_status": _normalize_supplier_status(candidate.get("supplier_status")),
+        "landed_cost_eur": landed,
+        "first_batch_cash_eur": moq * landed,
+    }
+
+
 def decide_candidate(
-    candidate: dict[str, Any], economics: dict[str, float], score_total: int
+    candidate: dict[str, Any],
+    economics: dict[str, float],
+    score_total: int,
+    *,
+    first_batch_budget_eur: float | None = None,
+    supply: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Apply non-negotiable gates before ranking the opportunity."""
     compliance = str(candidate.get("compliance", "Y")).upper()
     margin = economics["contribution_margin_eur"]
     margin_pct = economics["margin_pct"]
+    budget = (
+        first_batch_budget_eur
+        if first_batch_budget_eur is not None
+        else default_first_batch_budget_eur()
+    )
+    snapshot = supply or supply_chain_snapshot(candidate, economics)
+    score_cap = score_max()
     reasons: list[str] = []
 
     if compliance == "R":
@@ -205,11 +287,11 @@ def decide_candidate(
         status = "NO_GO"
         label = "暂不做"
         reasons.append("当前售价下贡献毛利为负。")
-    elif compliance == "G" and score_total >= 25 and margin_pct >= 0.15:
+    elif compliance == "G" and score_total >= TEST_SCORE_MIN and margin_pct >= 0.15:
         status = "TEST"
         label = "建议小预算测款"
         reasons.append("评分、合规与贡献毛利同时过线。")
-    elif score_total >= 22 and margin_pct >= 0.08:
+    elif score_total >= VERIFY_SCORE_MIN and margin_pct >= 0.08:
         status = "VERIFY"
         label = "补证后再测"
         reasons.append("机会存在，但仍有至少一个关键门槛未完全通过。")
@@ -218,17 +300,43 @@ def decide_candidate(
         label = "观察/改方案"
         reasons.append("综合分或毛利安全垫不足，先改货源、套装或售价。")
 
+    if (
+        status == "TEST"
+        and snapshot["first_batch_cash_eur"] > budget
+    ):
+        status = "VERIFY"
+        label = "补证后再测"
+        reasons.insert(
+            0,
+            (
+                f"MOQ 首批资金占用 €{snapshot['first_batch_cash_eur']:.2f} "
+                f"超过首批预算上限 €{budget:.0f}，先压低起订量或改货源。"
+            ),
+        )
+
     if compliance == "Y":
         reasons.append("合规黄灯：证书、标签或说明书需人工核验。")
     if margin_pct < 0.15:
         reasons.append("贡献毛利率低于 15%，广告与退货波动会迅速吞掉利润。")
-    if score_total < 25:
-        reasons.append("综合评分低于优先测款线 25/35。")
+    if score_total < TEST_SCORE_MIN:
+        reasons.append(f"综合评分低于优先测款线 {TEST_SCORE_MIN}/{score_cap}。")
+    if snapshot["total_lead_days"] > LEAD_TIME_WARN_DAYS:
+        reasons.append(
+            f"总交期 {snapshot['total_lead_days']} 天超过 {LEAD_TIME_WARN_DAYS} 天，测款成功后补货弹性不足。"
+        )
+    if snapshot["supplier_status"] != "confirmed":
+        reasons.append("供应商报价尚未确认，当前供应链数字仍是估算。")
 
     missing: list[str] = []
     assumptions = str(candidate.get("cost_assumptions", ""))
     if "unconfirmed" in assumptions or "rough" in assumptions:
         missing.append("真实出厂价与 MOQ")
+    if snapshot["supplier_status"] != "confirmed":
+        missing.append("供应商正式报价、MOQ 与可替代货源")
+    if snapshot["moq_units"] <= 0:
+        missing.append("可执行的起订量")
+    if snapshot["total_lead_days"] <= 0:
+        missing.append("生产与头程交期")
     missing.extend(["包装后尺寸/重量", "葡萄牙实际物流报价"])
     if compliance == "Y":
         missing.append("CE/欧代/标签等适用品类文件")
@@ -248,16 +356,32 @@ def analyze_candidate(
     *,
     trend_metrics: dict[str, float] | None = None,
     exchange_rate_cny_per_eur: float = 8.1,
+    first_batch_budget_eur: float | None = None,
 ) -> dict[str, Any]:
+    budget = (
+        first_batch_budget_eur
+        if first_batch_budget_eur is not None
+        else default_first_batch_budget_eur()
+    )
     economics = calculate_unit_economics(
         candidate, exchange_rate_cny_per_eur=exchange_rate_cny_per_eur
     )
+    supply = supply_chain_snapshot(candidate, economics)
     score_total = score_candidate(candidate.get("scores", {}))
-    decision = decide_candidate(candidate, economics, score_total)
+    decision = decide_candidate(
+        candidate,
+        economics,
+        score_total,
+        first_batch_budget_eur=budget,
+        supply=supply,
+    )
     return {
         "candidate": candidate,
         "economics": economics,
+        "supply": supply,
         "score_total": score_total,
+        "score_max": score_max(),
+        "first_batch_budget_eur": budget,
         "decision": decision,
         "trend_metrics": trend_metrics,
     }
@@ -267,8 +391,16 @@ def build_partner_report(result: dict[str, Any]) -> str:
     candidate = result["candidate"]
     economics = result["economics"]
     decision = result["decision"]
+    supply = result.get("supply") or supply_chain_snapshot(candidate, economics)
     scores = candidate.get("scores", {})
     trend = result.get("trend_metrics")
+    score_cap = result.get("score_max") or score_max()
+    budget = result.get("first_batch_budget_eur") or default_first_batch_budget_eur()
+    supplier_labels = {
+        "confirmed": "已确认报价",
+        "unconfirmed": "未确认（估算）",
+        "multi_quote": "已有多家比价",
+    }
 
     score_rows = "\n".join(
         f"| {label} | {int(scores.get(key, 1))}/5 |" for key, label in SCORE_FIELDS
@@ -310,7 +442,22 @@ def build_partner_report(result: dict[str, Any]) -> str:
 | 维度 | 分数 |
 |---|---:|
 {score_rows}
-| **总分** | **{result['score_total']}/35** |
+| **总分** | **{result['score_total']}/{score_cap}** |
+
+## 供应链视角
+
+| 项目 | 值 |
+|---|---:|
+| 起订量 MOQ | {supply['moq_units']} 件 |
+| 单件到岸成本 | €{supply['landed_cost_eur']:.2f} |
+| 首批资金占用 | €{supply['first_batch_cash_eur']:.2f} |
+| 首批预算上限 | €{budget:.0f} |
+| 生产交期 | {supply['production_lead_days']} 天 |
+| 头程交期 | {supply['shipping_lead_days']} 天 |
+| 总交期 | {supply['total_lead_days']} 天 |
+| 供应商状态 | {supplier_labels.get(supply['supplier_status'], supply['supplier_status'])} |
+
+> 首批资金 = MOQ ×（采购折欧 + 头程 + 关税）。超过预算上限时，即使评分过线也不进入小预算测款。交期与供应商状态只提示风险，不单独否决点击测试。
 
 ## 单件经济模型
 

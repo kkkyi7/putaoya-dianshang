@@ -14,7 +14,13 @@ from urllib.parse import parse_qs, unquote, urlencode, urlparse
 import requests
 
 from agent_harness import AgentHarness, HarnessError, ToolRegistry
-from copilot import analyze_candidate, build_partner_report, load_candidates
+from copilot import (
+    SUPPLIER_STATUSES,
+    analyze_candidate,
+    build_partner_report,
+    load_candidates,
+    score_max,
+)
 
 
 MVP_DIR = Path(__file__).resolve().parent
@@ -28,7 +34,7 @@ SYSTEM_PROMPT = """你是“葡萄牙电商 Agent”。
 
 工作规则：
 1. 默认使用简明中文；商品标题和上架文案可以保留欧洲葡语 pt-PT。
-2. 凡是候选商品、成本、IVA、毛利、评分或合规结论，必须先调用工具，不得心算或编造。
+2. 凡是候选商品、成本、IVA、毛利、评分、合规或供应链结论（MOQ、首批资金、交期、供应商状态），必须先调用工具，不得心算或编造。
 3. 明确区分“仓库已知”“当前估算”“仍待人工确认”。来源不足时仍可给条件式结论，但必须标注不确定性。
 4. 合规红灯、负毛利和人工审批门不能被语言模型绕过。
 5. 你只能分析、比较、模拟和生成报告；不能自动采购、上架、投放、付款或联系外部人员。
@@ -98,7 +104,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "evaluate_product",
-            "description": "按仓库当前数据评估一个商品，返回评分、葡萄牙 IVA 口径毛利、合规决策和待确认事实。",
+            "description": "按仓库当前数据评估一个商品，返回评分、葡萄牙 IVA 口径毛利、供应链资金/交期、合规决策和待确认事实。",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -113,7 +119,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "compare_candidates",
-            "description": "比较多个候选的决策、评分、单件贡献和贡献率；不传 SKU 时比较全部 Top3。",
+            "description": "比较多个候选的决策、评分、单件贡献、贡献率和首批资金占用；不传 SKU 时比较全部 Top3。",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -131,7 +137,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "simulate_cost",
-            "description": "模拟采购价、售价、物流、平台费、广告退货预留或合规灯变化后的决策。只改变本次计算，不写回仓库。",
+            "description": "模拟采购价、售价、物流、平台费、广告退货预留、合规灯、MOQ、交期或首批预算变化后的决策。只改变本次计算，不写回仓库。",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -144,6 +150,14 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     "ads_reserve_eur": {"type": "number", "minimum": 0},
                     "return_reserve_eur": {"type": "number", "minimum": 0},
                     "compliance": {"type": "string", "enum": ["G", "Y", "R"]},
+                    "moq_units": {"type": "integer", "minimum": 0},
+                    "production_lead_days": {"type": "integer", "minimum": 0},
+                    "shipping_lead_days": {"type": "integer", "minimum": 0},
+                    "supplier_status": {
+                        "type": "string",
+                        "enum": ["confirmed", "unconfirmed", "multi_quote"],
+                    },
+                    "first_batch_budget_eur": {"type": "number", "minimum": 0},
                 },
                 "required": ["sku_id"],
                 "additionalProperties": False,
@@ -169,7 +183,16 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     "return_reserve_eur": {"type": "number", "minimum": 0, "default": 2},
                     "compliance": {"type": "string", "enum": ["G", "Y", "R"], "default": "Y"},
                     "video_score": {"type": "integer", "minimum": 1, "maximum": 5},
-                    "logistics_score": {"type": "integer", "minimum": 1, "maximum": 5}
+                    "logistics_score": {"type": "integer", "minimum": 1, "maximum": 5},
+                    "moq_units": {"type": "integer", "minimum": 0, "default": 50},
+                    "production_lead_days": {"type": "integer", "minimum": 0, "default": 20},
+                    "shipping_lead_days": {"type": "integer", "minimum": 0, "default": 25},
+                    "supplier_status": {
+                        "type": "string",
+                        "enum": ["confirmed", "unconfirmed", "multi_quote"],
+                        "default": "unconfirmed",
+                    },
+                    "first_batch_budget_eur": {"type": "number", "minimum": 0},
                 },
                 "required": ["name_zh", "factory_cny", "price_eur"],
                 "additionalProperties": False,
@@ -464,6 +487,7 @@ def _result_summary(result: dict[str, Any]) -> dict[str, Any]:
     candidate = result["candidate"]
     economics = result["economics"]
     decision = result["decision"]
+    supply = result.get("supply") or {}
     return {
         "sku_id": candidate["id"],
         "name_zh": candidate.get("name_zh"),
@@ -472,16 +496,23 @@ def _result_summary(result: dict[str, Any]) -> dict[str, Any]:
         "source_url": candidate.get("source_url") or "",
         "trends_note": candidate.get("trends_note") or "",
         "compliance": candidate.get("compliance"),
-        "score": f"{result['score_total']}/35",
+        "score": f"{result['score_total']}/{result.get('score_max') or score_max()}",
+        "score_total": result["score_total"],
+        "score_max": result.get("score_max") or score_max(),
         "decision": decision["label"],
         "decision_code": decision["status"],
         "price_eur_vat_included": round(economics["price_eur"], 2),
         "contribution_eur": round(economics["contribution_margin_eur"], 2),
         "contribution_rate": round(economics["margin_pct"], 4),
         "break_even_price_eur": round(economics["break_even_price_eur"], 2),
+        "moq_units": supply["moq_units"],
+        "first_batch_cash_eur": round(supply["first_batch_cash_eur"], 2),
+        "first_batch_budget_eur": round(float(result.get("first_batch_budget_eur") or 0), 2),
+        "total_lead_days": supply["total_lead_days"],
+        "supplier_status": supply["supplier_status"],
         "reasons": decision["reasons"],
         "manual_confirmation_required": decision["missing"],
-        "warning": "金额基于仓库当前假设；采购、物流和合规事实经人工确认后才能执行。",
+        "warning": "金额基于仓库当前假设；采购、物流、交期和合规事实经人工确认后才能执行。",
     }
 
 
@@ -565,7 +596,7 @@ def execute_tool(
                 _result_summary(analyze_candidate(dict(candidates[sku])))
                 for sku in requested
             ],
-            "ranking_rule": "先过合规与正毛利硬门，再参考综合分和贡献率。",
+            "ranking_rule": "先过合规、正毛利和首批资金硬门，再参考综合分和贡献率。",
         }
 
     if name == "simulate_cost":
@@ -579,8 +610,13 @@ def execute_tool(
             "ads_reserve_eur",
             "return_reserve_eur",
             "compliance",
+            "moq_units",
+            "production_lead_days",
+            "shipping_lead_days",
+            "supplier_status",
         }
         applied: dict[str, Any] = {}
+        budget = arguments.get("first_batch_budget_eur")
         for key in allowed:
             if key not in arguments:
                 continue
@@ -589,13 +625,28 @@ def execute_tool(
                 value = str(value).upper()
                 if value not in {"G", "Y", "R"}:
                     raise PartnerAgentError("合规灯只能是 G、Y 或 R")
+            elif key == "supplier_status":
+                value = str(value).strip().lower()
+                if value not in SUPPLIER_STATUSES:
+                    raise PartnerAgentError("供应商状态只能是 confirmed、unconfirmed 或 multi_quote")
+            elif key in {"moq_units", "production_lead_days", "shipping_lead_days"}:
+                value = int(value)
+                if value < 0:
+                    raise PartnerAgentError(f"参数 {key} 超出允许范围")
             else:
                 value = float(value)
                 if value < 0 or (key == "fee_pct" and value > 1):
                     raise PartnerAgentError(f"参数 {key} 超出允许范围")
             candidate[key] = value
             applied[key] = value
-        summary = _result_summary(analyze_candidate(candidate))
+        if budget is not None:
+            budget = float(budget)
+            if budget < 0:
+                raise PartnerAgentError("参数 first_batch_budget_eur 超出允许范围")
+            applied["first_batch_budget_eur"] = budget
+        summary = _result_summary(
+            analyze_candidate(candidate, first_batch_budget_eur=budget)
+        )
         summary["simulation_only"] = True
         summary["applied_changes"] = applied
         return summary
@@ -627,6 +678,9 @@ def execute_tool(
         compliance = str(arguments.get("compliance", "Y")).upper()
         if compliance not in {"G", "Y", "R"}:
             raise PartnerAgentError("合规灯只能是 G、Y 或 R")
+        supplier_status = str(arguments.get("supplier_status") or "unconfirmed").strip().lower()
+        if supplier_status not in SUPPLIER_STATUSES:
+            raise PartnerAgentError("供应商状态只能是 confirmed、unconfirmed 或 multi_quote")
 
         # Unknown market dimensions stay conservative. Margin is derived from
         # the deterministic economics instead of being guessed by the model.
@@ -638,7 +692,16 @@ def execute_tool(
             "compliance_ease": 2 if compliance == "Y" else (4 if compliance == "G" else 1),
             "logistics": int(arguments.get("logistics_score", 3)),
             "ecosystem": 2,
+            "supply": 2,
+            "cash": 2,
+            "leadtime": 2,
+            "inventory": 2,
         }
+        budget = arguments.get("first_batch_budget_eur")
+        if budget is not None:
+            budget = float(budget)
+            if budget < 0:
+                raise PartnerAgentError("参数 first_batch_budget_eur 超出允许范围")
         candidate = {
             "id": "OPEN-HYPOTHESIS",
             "name_zh": str(arguments["name_zh"]),
@@ -654,11 +717,15 @@ def execute_tool(
             "factory_cny": factory_cny,
             "price_eur": price_eur,
             "compliance": compliance,
+            "moq_units": int(arguments.get("moq_units", 50)),
+            "production_lead_days": int(arguments.get("production_lead_days", 20)),
+            "shipping_lead_days": int(arguments.get("shipping_lead_days", 25)),
+            "supplier_status": supplier_status,
             "scores": provisional_scores,
             "cost_assumptions": "open hypothesis; supplier and market data unconfirmed",
             **numeric,
         }
-        first_pass = analyze_candidate(candidate)
+        first_pass = analyze_candidate(candidate, first_batch_budget_eur=budget)
         margin_rate = first_pass["economics"]["margin_pct"]
         if margin_rate >= 0.25:
             provisional_scores["margin"] = 5
@@ -668,7 +735,7 @@ def execute_tool(
             provisional_scores["margin"] = 3
         elif margin_rate > 0:
             provisional_scores["margin"] = 2
-        result = analyze_candidate(candidate)
+        result = analyze_candidate(candidate, first_batch_budget_eur=budget)
         summary = _result_summary(result)
         summary.update(
             {
@@ -683,8 +750,9 @@ def execute_tool(
                 "next_research": [
                     "补葡萄牙搜索趋势或平台需求证据",
                     "收集至少 5 个竞品及评论痛点",
-                    "取得供应商正式报价、MOQ、包装尺寸重量",
+                    "取得供应商正式报价、MOQ、交期、包装尺寸重量",
                     "核验适用品类合规文件和葡萄牙物流报价",
+                    "用首批资金占用对照预算上限",
                 ],
             }
         )

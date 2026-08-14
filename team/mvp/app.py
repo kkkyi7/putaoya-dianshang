@@ -17,9 +17,12 @@ sys.path.insert(0, str(MVP_DIR))
 
 from copilot import (  # noqa: E402
     SCORE_FIELDS,
+    SUPPLIER_STATUSES,
     analyze_candidate,
     build_partner_report,
+    default_first_batch_budget_eur,
     load_candidates,
+    score_max,
 )
 from deployment_security import (  # noqa: E402
     access_password,
@@ -27,6 +30,7 @@ from deployment_security import (  # noqa: E402
     server_api_key,
 )
 from partner_agent_ui import render_partner_agent  # noqa: E402
+from weekly_report import list_weekly_reports, resolve_report_dir  # noqa: E402
 
 
 st.set_page_config(
@@ -75,12 +79,51 @@ require_access()
 
 mode = st.radio(
     "工作模式",
-    ["电商 Agent", "手动决策台"],
+    ["电商 Agent", "手动决策台", "周报档案"],
     horizontal=True,
     label_visibility="collapsed",
 )
 if mode == "电商 Agent":
     render_partner_agent(REPO_ROOT)
+    st.stop()
+if mode == "周报档案":
+    report_dir = resolve_report_dir(REPO_ROOT)
+    reports = list_weekly_reports(report_dir)
+    st.markdown(
+        """
+        <section class="hero">
+          <h1>周一选品周报档案</h1>
+          <p>定时器每周一自动生成。这里只读已落盘的报告，不重新跑模型。</p>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.caption(f"档案目录：`{report_dir}`")
+    if not reports:
+        st.info("还没有周报。服务器装好定时器后，每周一早上会自动出现在这里。")
+        st.stop()
+    labels = {
+        path: (
+            "最新一期"
+            if path.name == "weekly-report-latest.md"
+            else path.stem.replace("weekly-report-", "")
+        )
+        for path in reports
+    }
+    selected = st.selectbox(
+        "选择周报",
+        reports,
+        format_func=lambda path: labels[path],
+    )
+    content = selected.read_text(encoding="utf-8")
+    st.download_button(
+        "下载这份周报（Markdown）",
+        data=content.encode("utf-8"),
+        file_name=selected.name,
+        mime="text/markdown",
+        type="primary",
+    )
+    st.markdown(content)
     st.stop()
 
 st.markdown(
@@ -153,6 +196,14 @@ with st.sidebar:
     base = candidate_by_label[selected_label]
     st.caption("所有金额与合规判断都可修改；原始数据不会被自动覆盖。")
     exchange_rate = st.number_input("汇率：1 EUR = CNY", 1.0, 20.0, 8.1, 0.1)
+    first_batch_budget = st.number_input(
+        "首批预算上限 EUR",
+        50.0,
+        20000.0,
+        float(default_first_batch_budget_eur()),
+        50.0,
+    )
+    st.caption("MOQ 首批资金超过此上限时，即使评分过线也降为“补证后再测”。")
     st.divider()
     st.subheader("可选 LLM 增强")
     deployed_api_key = server_api_key()
@@ -223,11 +274,43 @@ compliance = cost_cols_2[3].selectbox(
     "合规灯", ["G", "Y", "R"], index=["G", "Y", "R"].index(base["compliance"])
 )
 
+supply_cols = st.columns(4)
+moq_units = int(
+    supply_cols[0].number_input("起订量 MOQ", 0, 100000, int(base.get("moq_units") or 0), 1)
+)
+production_lead_days = int(
+    supply_cols[1].number_input(
+        "生产交期（天）", 0, 365, int(base.get("production_lead_days") or 0), 1
+    )
+)
+shipping_lead_days = int(
+    supply_cols[2].number_input(
+        "头程交期（天）", 0, 365, int(base.get("shipping_lead_days") or 0), 1
+    )
+)
+supplier_status = supply_cols[3].selectbox(
+    "供应商状态",
+    list(SUPPLIER_STATUSES),
+    index=list(SUPPLIER_STATUSES).index(base.get("supplier_status") or "unconfirmed"),
+    format_func=lambda value: {
+        "confirmed": "已确认报价",
+        "unconfirmed": "未确认（估算）",
+        "multi_quote": "已有多家比价",
+    }[value],
+)
+
 st.subheader("3 · 机会评分（1–5）")
-score_columns = st.columns(len(SCORE_FIELDS))
 scores: dict[str, int] = {}
-for column, (key, label) in zip(score_columns, SCORE_FIELDS):
-    scores[key] = column.slider(label, 1, 5, int(base["scores"][key]))
+market_fields = SCORE_FIELDS[:7]
+supply_fields = SCORE_FIELDS[7:]
+st.caption("市场、内容与合规")
+score_columns = st.columns(len(market_fields))
+for column, (key, label) in zip(score_columns, market_fields):
+    scores[key] = column.slider(label, 1, 5, int(base["scores"].get(key, 3)))
+st.caption("供应链")
+supply_score_columns = st.columns(len(supply_fields))
+for column, (key, label) in zip(supply_score_columns, supply_fields):
+    scores[key] = column.slider(label, 1, 5, int(base["scores"].get(key, 3)))
 
 candidate = {
     **base,
@@ -246,20 +329,28 @@ candidate = {
     "ads_reserve_eur": ads_reserve,
     "return_reserve_eur": return_reserve,
     "compliance": compliance,
+    "moq_units": moq_units,
+    "production_lead_days": production_lead_days,
+    "shipping_lead_days": shipping_lead_days,
+    "supplier_status": supplier_status,
     "scores": scores,
 }
 result = analyze_candidate(
-    candidate, trend_metrics=trend_metrics, exchange_rate_cny_per_eur=exchange_rate
+    candidate,
+    trend_metrics=trend_metrics,
+    exchange_rate_cny_per_eur=exchange_rate,
+    first_batch_budget_eur=first_batch_budget,
 )
 economics = result["economics"]
 decision = result["decision"]
+supply = result["supply"]
 report = build_partner_report(result)
 
 st.divider()
 st.subheader("智能体输出")
 metrics = st.columns(5)
 metrics[0].metric("决策", decision["label"])
-metrics[1].metric("综合分", f"{result['score_total']}/35")
+metrics[1].metric("综合分", f"{result['score_total']}/{result.get('score_max') or score_max()}")
 metrics[2].metric("贡献毛利", f"€{economics['contribution_margin_eur']:.2f}")
 metrics[3].metric("贡献毛利率", f"{economics['margin_pct']:.1%}")
 metrics[4].metric("保本售价", f"€{economics['break_even_price_eur']:.2f}")
@@ -279,7 +370,17 @@ with tab1:
 with tab2:
     st.dataframe(
         {
-            "项目": ["售价含 IVA", "采购折 EUR", "VAT/IVA", "平台费", "其他变动成本", "贡献毛利"],
+            "项目": [
+                "售价含 IVA",
+                "采购折 EUR",
+                "VAT/IVA",
+                "平台费",
+                "其他变动成本",
+                "贡献毛利",
+                "单件到岸成本",
+                "首批资金占用",
+                "首批预算上限",
+            ],
             "EUR": [
                 economics["price_eur"],
                 economics["factory_eur"],
@@ -287,10 +388,16 @@ with tab2:
                 economics["platform_fee_eur"],
                 economics["fixed_cost_eur"] - economics["factory_eur"],
                 economics["contribution_margin_eur"],
+                supply["landed_cost_eur"],
+                supply["first_batch_cash_eur"],
+                first_batch_budget,
             ],
         },
         width="stretch",
         hide_index=True,
+    )
+    st.caption(
+        f"MOQ {supply['moq_units']} 件 · 总交期 {supply['total_lead_days']} 天 · 供应商 {supply['supplier_status']}"
     )
 with tab3:
     st.markdown(f"### {candidate.get('pt_title') or name_pt}")
